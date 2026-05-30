@@ -1,59 +1,60 @@
 ---
 name: "multi-search-engine"
-description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever the user wants to search the internet, find information, look up facts, get latest news, research a topic, or says any of: 搜索, 查一下, 帮我搜, 帮我查, 搜一下, 查查, 查找, 上网搜, search for, look up, find info about, what's the latest on. This is the PRIMARY search tool — use it INSTEAD of calling WebFetch/Bash curl directly. Covers 9 engines (AnySearch + Tavily APIs + domestic web engines + international web engines), no API keys required."
+description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever the user wants to search the internet, find information, look up facts, get latest news, research a topic, or says any of: 搜索, 查一下, 帮我搜, 帮我查, 搜一下, 查查, 查找, 上网搜, search for, look up, find info about, what's the latest on. This is the PRIMARY search tool — use it INSTEAD of calling WebFetch/Bash curl directly. Covers 12 engines (8 API: AnySearch + Tavily + Baidu + TinyFish + Firecrawl + Exa + Volcengine + VolcenginePlugin; 4 domestic web), no API keys required."
 ---
 
 # Multi Search Engine
 
-Integration of 9 search engines for web crawling. 2 API-based engines (AnySearch + Tavily) + 4 domestic (360, Sogou, WeChat, Shenma) + 3 international (DuckDuckGo, Yahoo, Brave).
+Integration of 12 search engines for web crawling. 8 API-based engines + 4 domestic web engines (360, Sogou, WeChat, Shenma).
 
 ## Workflow
 
-1. **Preparation**: AI Agent initializes an empty in-memory cookie store. Cookies are only acquired dynamically during search operations when access is denied.
+**CRITICAL**: You MUST execute BOTH rounds below for every search query. The search is NOT complete until all rounds have been called. Do NOT skip rounds or stop early.
 
-2. **Full Engine Search**: Use ALL available search engines for every query — AnySearch, Tavily, Domestic (360, Sogou, WeChat, Shenma), and International (DuckDuckGo, Yahoo, Brave).
+### Round 1 — API Engines (parallel, no proxy)
+Execute ALL EIGHT at the same time:
+```
+python3 scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
+tvly search "{keyword}" --json --depth advanced --max-results 10 --topic news
+python3 scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
+tinyfish search query "{keyword}"
+firecrawl search "{keyword}" --limit 10
+python3 scripts/exa/exa_search.py "{keyword}" --max_results 10
+python3 scripts/volcengine/volcengine_search.py "{keyword}" --max_results 10 --freshness month
+python3 scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
+```
 
-3. **Controlled Search**: Execute search requests with rate limiting:
-   - **AnySearch (API)** — Call first, no proxy needed, returns structured markdown results instantly. Supports: `search`, `batch_search`, `extract`, `list_domains`.
-   - **Tavily (CLI)** — Call alongside AnySearch, no proxy needed for `tvly` CLI. Returns LLM-optimized JSON with relevance scores, AI answers, and raw content. Best for English queries. Supports: `tvly search` with depth control, domain filters, time ranges.
-   - **Web engines** — Use web_fetch in parallel with API engines:
-     - Add 1-2 second delay between requests to respect server load
-     - Batch requests in groups of 3-4 engines with sequential execution between batches
-     - Include standard browser headers to identify as legitimate user agent
-     - If access is denied (403/429), fetch engine homepage to obtain fresh session cookies
-   - **Proxy Rule**: For International engines (DuckDuckGo, Yahoo, Brave), always set proxy before making requests:
-     ```
-     export https_proxy=http://127.0.0.1:7890 http_proxy=http://127.0.0.1:7890
-     ```
-   - Domestic engines (360, Sogou, WeChat, Shenma), AnySearch, and Tavily do not need proxy and can be accessed directly.
+### Round 2 — Domestic Web Engines (parallel, no proxy)
+Use web_fetch for ALL 4 engines simultaneously:
+```
+web_fetch("https://www.so.com/s?q={keyword}")           ← 360
+web_fetch("https://sogou.com/web?query={keyword}")       ← Sogou
+web_fetch("https://wx.sogou.com/weixin?type=2&query={keyword}")  ← WeChat
+web_fetch("https://m.sm.cn/s?q={keyword}")               ← Shenma
+```
 
-4. **Cookie Management**: 
-   - Cookies are stored ONLY in memory during runtime
-   - Cookies are acquired on-demand when search requests fail
-   - No cookies are read from or written to config.json or any file
-   - Cookies are cleared after search session completes
-   - Only session cookies from search engine domains are captured
-
-5. **Retry Mechanism**: If a search fails due to cookie/session issues, retry once with freshly acquired cookies after a 2-second delay
-
-6. **Result Aggregation**: Consolidate successful results from all engines, organize and summarize them to output a core search report. AnySearch results typically have the best structure and freshness — use them as the primary source.
+### After All Rounds
+- Any engine returning 403/429 → retry once after fetching homepage for fresh cookies
+- Any engine returning empty/unrelated results → mark as failed, do NOT retry
+- **Result Aggregation**: Wait until ALL rounds complete, then consolidate successful results from all engines into a single structured search report.
 
 ## Search Engines
 
-### API-Based (2)
+### API-Based (8)
 - **AnySearch**: `python3 scripts/anysearch/anysearch_cli.py search "{keyword}"` — Unified search API with structured markdown output. Supports general web search, vertical domain search (40+ domains), batch parallel search (2-5 queries), and full page content extraction. API key auto-loaded from `scripts/anysearch/.env`. No proxy required.
 - **Tavily**: `tvly search "{keyword}" --json` — LLM-optimized search API with relevance scores, AI-generated answers, and raw content extraction. Supports domain filtering, time ranges, and multiple search depths. Best for English/international queries. Requires `tvly` CLI installed and logged in. No proxy required.
+- **Baidu**: `python3 scripts/baidu/baidu_search.py "{keyword}"` — Baidu's official search API (qianfan.baidubce.com). Returns structured web results with titles, URLs, snippets, and dates. Supports time filters (`week/month/semiyear/year`), site-specific search, and domain blocking. Best for Chinese queries. 1500 free calls/month. API key auto-loaded from `scripts/baidu/.env`. No proxy required.
+- **TinyFish**: `tinyfish search query "{keyword}"` — Global web search CLI with ranked results (title, URL, snippet, site_name). Supports geo-targeted results (`--location`), language hints (`--language`), and full page content extraction (`tinyfish fetch content get`). No proxy required. Requires `npm install -g @tiny-fish/cli && tinyfish auth login`.
+- **Firecrawl**: `firecrawl search "{keyword}"` — Clean markdown-formatted search results with title, URL, and snippet. Supports `--limit` (max 100), `--sources web,news,images`, `--tbs qdr:h/d/w/m/y` time filters, `--location` geo-targeting, and `--scrape` to scrape result pages. Also capable of `scrape`, `crawl`, `map`, `agent` for additional web data extraction. Requires `npm install -g firecrawl-cli && firecrawl login --api-key <key>`. No proxy required.
+- **Exa**: `python3 scripts/exa/exa_search.py "{keyword}"` — Neural search API with semantic understanding. Returns ranked results with highlights (key excerpts relevant to query), full text, and LLM summaries. Supports `--category` (company/people/news/research paper), `--include_domains`, `--start_date`/`--end_date`, and `--text` for full page content. API key auto-loaded from `scripts/exa/.env`. No proxy required.
+- **Volcengine**: `python3 scripts/volcengine/volcengine_search.py "{keyword}"` — 火山引擎联网搜索 API (bytedance). Returns Chinese-optimized search results with Title, URL, Snippet, Summary (500-char LLM-processed excerpt), and full Content in markdown. Supports `--freshness` (day/week/month/year), `--sites` site filtering, `--block_hosts` domain blocking. Free 500 calls/month. API key auto-loaded from `scripts/volcengine/.env`. No proxy required.
+- **Volcengine Plugin**: `python3 scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}"` — 火山引擎联网内容插件 (via 豆包 Responses API). Model-powered search: the model auto-decides what to search, splits queries into multiple keywords, and returns synthesized answers with URLs. Supports `--max_keyword` (1-50) and `--limit` (1-20). Requires `pip3 install openai`. API key auto-loaded from `scripts/volcengine_plugin/.env` as ARK_API_KEY. No proxy required.
 
 ### Domestic (4)
 - **360**: `https://www.so.com/s?q={keyword}`
 - **Sogou**: `https://sogou.com/web?query={keyword}`
 - **WeChat**: `https://wx.sogou.com/weixin?type=2&query={keyword}`
 - **Shenma**: `https://m.sm.cn/s?q={keyword}`
-
-### International (3)
-- **DuckDuckGo**: `https://html.duckduckgo.com/html/?q={keyword}`
-- **Yahoo**: `https://search.yahoo.com/search?p={keyword}`
-- **Brave**: `https://search.brave.com/search?q={keyword}`
 
 ## AnySearch CLI Reference
 
@@ -138,9 +139,244 @@ tvly search "<query>" --json --include-domains reuters.com,bbc.com --max-results
 
 **Note**: Tavily is optimized for English content. For Chinese queries, prefer AnySearch + Domestic engines.
 
+## Baidu CLI Reference
+
+The Baidu CLI wraps the `https://qianfan.baidubce.com/v2/ai_search/web_search` endpoint.
+
+### search — Single query search
+```bash
+python3 scripts/baidu/baidu_search.py "<query>" [--max_results N] [--freshness week|month|semiyear|year]
+```
+
+### search — Site-specific
+```bash
+python3 scripts/baidu/baidu_search.py "<query>" --site tieba.baidu.com --site baike.baidu.com --max_results 10
+```
+
+### search — Block unwanted sites
+```bash
+python3 scripts/baidu/baidu_search.py "<query>" --block_sites zhihu.com --max_results 10
+```
+
+### Key options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--max_results, -m` | 1-50 (default 10) | Number of results |
+| `--freshness, -f` | `week`, `month`, `semiyear`, `year` | Time filter |
+| `--site` | domain (repeatable) | Limit to specific site |
+| `--block_sites` | domain (repeatable) | Exclude specific site |
+| `--edition` | `standard` (default), `lite` | Search edition |
+
+### Rate Limits
+- **Free tier**: 1500 calls/month
+- **Query length**: max 72 characters (~36 Chinese characters)
+
+## TinyFish CLI Reference
+
+Global CLI (`npm install -g @tiny-fish/cli`). Returns JSON with `total_results` and `results[]` (position, site_name, title, url, snippet).
+
+### search query — Web search
+```bash
+tinyfish search query "<query>"
+```
+
+### search query — Geo-targeted
+```bash
+tinyfish search query "<query>" --location "China" --language "zh"
+```
+
+### fetch content get — Extract full page content from URLs (up to 10)
+```bash
+tinyfish fetch content get --format markdown "<url>"
+```
+
+### Key options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--location` | country/city name | Geo-targeted search results |
+| `--language` | `en`, `zh`, etc. | Language hint |
+| `fetch --format` | `markdown`, `html`, `json` | Content output format |
+| `fetch --links` | — | Include extracted page links |
+
+## Firecrawl CLI Reference
+
+Global CLI (`npm install -g firecrawl-cli`). Returns clean markdown with title, URL, and snippet per result.
+
+### search — Web search
+```bash
+firecrawl search "<query>" --limit 10
+```
+
+### search — Time-filtered
+```bash
+firecrawl search "<query>" --limit 10 --tbs qdr:w   # past week
+firecrawl search "<query>" --limit 10 --tbs qdr:m   # past month
+```
+
+### search — News/images only
+```bash
+firecrawl search "<query>" --sources news --limit 10
+```
+
+### search — Scrape results for full content
+```bash
+firecrawl search "<query>" --limit 5 --scrape --scrape-formats markdown
+```
+
+### scrape — Extract full page content from a URL
+```bash
+firecrawl scrape "<url>" --only-main-content
+```
+
+### crawl — Crawl entire site
+```bash
+firecrawl crawl "<url>" --limit 50 --max-depth 2 --wait
+```
+
+### Key search options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--limit` | 1–100 (default 5) | Number of results |
+| `--sources` | `web`, `news`, `images` | Source types |
+| `--tbs` | `qdr:h`, `qdr:d`, `qdr:w`, `qdr:m`, `qdr:y` | Time filter |
+| `--location` | e.g. `"Beijing,China"` | Geo-targeted results |
+| `--scrape` | — | Also scrape result pages |
+| `--scrape-formats` | `markdown`, `html` | Format for scraped content |
+
+## Exa CLI Reference
+
+Uses `exa-py` SDK (`pip3 install exa-py`). Returns markdown with highlights (key excerpts), cost info, and optional full text.
+
+### search — Web search with highlights
+```bash
+python3 scripts/exa/exa_search.py "<query>" --max_results 10
+```
+
+### search — News category with date filter
+```bash
+python3 scripts/exa/exa_search.py "<query>" --category news --start_date 2026-01-01 --max_results 10
+```
+
+### search — Full text for deep research
+```bash
+python3 scripts/exa/exa_search.py "<query>" --text --max_results 5
+```
+
+### search — Domain-filtered
+```bash
+python3 scripts/exa/exa_search.py "<query>" --include_domains reuters.com --include_domains bbc.com --max_results 10
+```
+
+### Key options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--max_results, -m` | 1–100 (default 10) | Number of results |
+| `--category, -c` | `company`, `people`, `news`, `research paper`, `personal site`, `financial report` | Content type filter |
+| `--include_domains` | domain (repeatable) | Only these domains |
+| `--exclude_domains` | domain (repeatable) | Exclude these domains |
+| `--start_date` | YYYY-MM-DD | Results published after this date |
+| `--end_date` | YYYY-MM-DD | Results published before this date |
+| `--text` | flag | Include full page text (default: highlights only) |
+
+## Volcengine CLI Reference
+
+火山引擎联网搜索 API (`open.feedcoopapi.com`). Returns JSON with Result.WebResults[] (Title, Url, SiteName, Snippet, Summary, Content in markdown).
+
+### search — Web search
+```bash
+python3 scripts/volcengine/volcengine_search.py "<query>" --max_results 10 --freshness month
+```
+
+### search — Site-filtered
+```bash
+python3 scripts/volcengine/volcengine_search.py "<query>" --sites "sina.com.cn|qq.com" --max_results 10
+```
+
+### search — Block unwanted sites
+```bash
+python3 scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.com" --max_results 10
+```
+
+### Key options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--max_results, -m` | 1–50 (default 10) | Number of results |
+| `--freshness, -f` | `day`, `week`, `month`, `year` | Time filter |
+| `--time_range` | `YYYY-MM-DD..YYYY-MM-DD` | Custom date range |
+| `--sites` | pipe-separated domains | Limit to specific sites |
+| `--block_hosts` | pipe-separated domains | Exclude specific sites |
+| `--no_content` | flag | Skip full content (faster) |
+
+### Rate Limits
+- **Free tier**: 500 calls/month per account
+- **QPS**: 5 (default)
+
+## Volcengine Plugin CLI Reference
+
+豆包 Responses API (`ark.cn-beijing.volces.com/api/v3/responses`). Model auto-decides search keywords and returns synthesized answer.
+
+### search — Model-powered web search
+```bash
+python3 scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
+```
+
+### Key options
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `--max_keyword` | 1–50 (default 3) | Max search keywords per round |
+| `--limit` | 1–20 (default 10) | Max results per search |
+| `--max_tool_calls` | 1–10 (default 2) | Max search rounds |
+
+**Note**: This engine is different from the standalone Volcengine search API — it uses the 豆包 model (doubao-seed) to auto-split queries, decide search strategy, and synthesize answers with citations. Latency is higher (~5-15s) but output is more comprehensive.
+
 ## Quick Examples
 
 ```bash
+# Baidu - Chinese web search (official API)
+python3 scripts/baidu/baidu_search.py "Python教程" --max_results 5
+
+# Baidu - time-filtered news
+python3 scripts/baidu/baidu_search.py "人工智能最新进展" --freshness week --max_results 10
+
+# TinyFish - web search (returns JSON)
+tinyfish search query "latest AI breakthroughs"
+
+# TinyFish - geo-targeted Chinese search
+tinyfish search query "人工智能" --location "China" --language "zh"
+
+# TinyFish - full page content extraction
+tinyfish fetch content get --format markdown "https://example.com/article"
+
+# Firecrawl - web search (returns clean markdown)
+firecrawl search "machine learning tutorials" --limit 10
+
+# Firecrawl - time-filtered news
+firecrawl search "AI regulation" --limit 10 --tbs qdr:w --sources news
+
+# Firecrawl - scrape a page for full content
+firecrawl scrape "https://example.com/article" --only-main-content
+
+# Firecrawl - search and scrape results
+firecrawl search "python async" --limit 3 --scrape --scrape-formats markdown
+
+# Exa - semantic search with highlights
+python3 scripts/exa/exa_search.py "latest AI breakthroughs" --max_results 5
+
+# Exa - news search with date filter
+python3 scripts/exa/exa_search.py "AI regulation" --category news --start_date 2026-01-01 --max_results 10
+
+# Volcengine - Chinese web search (火山引擎, standalone API)
+python3 scripts/volcengine/volcengine_search.py "人工智能最新进展" --max_results 5 --freshness week
+
+# Volcengine Plugin - model-powered search with auto keyword splitting (豆包)
+python3 scripts/volcengine_plugin/volcengine_plugin_search.py "人工智能最新进展" --max_keyword 3 --limit 5
+
 # AnySearch - general search (returns structured markdown)
 python3 scripts/anysearch/anysearch_cli.py search "python tutorial" --max_results 5
 
@@ -159,14 +395,6 @@ tvly search "AI regulation updates" --json --topic news --time-range month --max
 # Tavily - domain-filtered search
 tvly search "climate report" --json --include-domains nature.com,science.org --max-results 5
 
-# Web engine - privacy search
-web_fetch({"url": "https://html.duckduckgo.com/html/?q=privacy+tools"})
-
-# Web engine - DuckDuckGo Bangs
-web_fetch({"url": "https://html.duckduckgo.com/html/?q=!gh+tensorflow"})
-
-# Web engine - Brave search
-web_fetch({"url": "https://search.brave.com/search?q=machine+learning"})
 ```
 
 ## Advanced Operators (for web_fetch engines)
@@ -189,54 +417,3 @@ web_fetch({"url": "https://search.brave.com/search?q=machine+learning"})
 | `tbs=qdr:m` | Past month |
 | `tbs=qdr:y` | Past year |
 
-## Privacy Engines
-
-- **DuckDuckGo**: No tracking
-- **Brave**: Independent index
-
-## Bangs Shortcuts (DuckDuckGo)
-
-| Bang | Destination |
-|------|-------------|
-| `!g` | Google |
-| `!gh` | GitHub |
-| `!so` | Stack Overflow |
-| `!w` | Wikipedia |
-| `!yt` | YouTube |
-
-## Documentation
-
-- `references/advanced-search.md` - Domestic search guide
-- `references/international-search.md` - International search guide
-- `scripts/anysearch/anysearch_cli.py` - AnySearch Python CLI (run `python3 scripts/anysearch/anysearch_cli.py doc` for full spec)
-
-## License
-
-MIT
-
-## Security & Privacy Notice
-
-### Cookie Handling
-- **Purpose**: Cookies are used ONLY to maintain search session state when access is denied (403/429 errors)
-- **Storage**: Cookies are kept STRICTLY in memory during runtime - NEVER persisted to disk or config files
-- **Acquisition**: Cookies are acquired on-demand from search engine homepages only when search requests fail
-- **Scope**: Only session cookies from the specific search engine domain are captured
-- **Lifecycle**: Cookies are cleared immediately after the search session completes
-- **No Pre-configuration**: No cookies are loaded from config.json or any external file at startup
-- **No API Keys**: This tool uses standard web search URLs, no authentication required
-
-### AnySearch API Key
-- Stored in `scripts/anysearch/.env` as `ANYSEARCH_API_KEY`
-- Auto-loaded by the CLI at runtime
-- Anonymous access available with lower rate limits if key is removed
-
-### Crawling Ethics
-- **Rate Limiting**: Implement reasonable delays between requests (recommend 1-2 seconds)
-- **Respect robots.txt**: Honor search engine crawling policies
-- **Terms of Service**: Users are responsible for complying with search engine ToS
-- **Purpose**: Designed for legitimate search aggregation, not mass data scraping
-
-### Data Handling
-- **No Personal Data**: Tool does not collect or transmit user personal information
-- **Local Execution**: All operations run locally, no external data transmission
-- **Session Isolation**: Cookies are session-specific and cleared after use
