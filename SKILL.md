@@ -14,14 +14,14 @@ Integration of 12 search engines for web crawling. 8 API-based engines + 4 domes
 ### Round 1 — API Engines (parallel, no proxy)
 Execute ALL EIGHT at the same time:
 ```
-python3 scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
 tvly search "{keyword}" --json --depth advanced --max-results 10 --topic news --country china
-python3 scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
 tinyfish search query "{keyword}"
 firecrawl search "{keyword}" --limit 10
-python3 scripts/exa/exa_search.py "{keyword}" --max_results 10
-python3 scripts/volcengine/volcengine_search.py "{keyword}" --max_results 10 --freshness month
-python3 scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "{keyword}" --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "{keyword}" --max_results 10 --freshness month
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
 ```
 
 ### Round 2 — Domestic Web Engines (parallel, no proxy)
@@ -41,14 +41,14 @@ web_fetch("https://m.sm.cn/s?q={keyword}")               ← Shenma
 ## Search Engines
 
 ### API-Based (8)
-- **AnySearch**: `python3 scripts/anysearch/anysearch_cli.py search "{keyword}"` — Unified search API with structured markdown output. Supports general web search, vertical domain search (40+ domains), batch parallel search (2-5 queries), and full page content extraction. API key auto-loaded from `scripts/anysearch/.env`. No proxy required.
+- **AnySearch**: `/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py search "{keyword}"` — Unified search API with structured markdown output. Supports general web search, vertical domain search (40+ domains), batch parallel search (2-5 queries), and full page content extraction. API key auto-loaded from `scripts/anysearch/.env`. No proxy required.
 - **Tavily**: `tvly search "{keyword}" --json` — LLM-optimized search API with relevance scores, AI-generated answers, and raw content extraction. Supports domain filtering, time ranges, and multiple search depths. Best for English/international queries. Requires `tvly` CLI installed and logged in. No proxy required.
-- **Baidu**: `python3 scripts/baidu/baidu_search.py "{keyword}"` — Baidu's official search API (qianfan.baidubce.com). Returns structured web results with titles, URLs, snippets, and dates. Supports time filters (`week/month/semiyear/year`), site-specific search, and domain blocking. Best for Chinese queries. 1500 free calls/month. API key auto-loaded from `scripts/baidu/.env`. No proxy required.
+- **Baidu**: `/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "{keyword}"` — Baidu's official search API (qianfan.baidubce.com). Returns structured web results with titles, URLs, snippets, and dates. Supports time filters (`week/month/semiyear/year`), site-specific search, and domain blocking. Best for Chinese queries. 1500 free calls/month. API key auto-loaded from `scripts/baidu/.env`. No proxy required.
 - **TinyFish**: `tinyfish search query "{keyword}"` — Global web search CLI with ranked results (title, URL, snippet, site_name). Supports geo-targeted results (`--location`), language hints (`--language`), and full page content extraction (`tinyfish fetch content get`). No proxy required. Requires `npm install -g @tiny-fish/cli && tinyfish auth login`.
 - **Firecrawl**: `firecrawl search "{keyword}"` — Clean markdown-formatted search results with title, URL, and snippet. Supports `--limit` (max 100), `--sources web,news,images`, `--tbs qdr:h/d/w/m/y` time filters, `--location` geo-targeting, and `--scrape` to scrape result pages. Also capable of `scrape`, `crawl`, `map`, `agent` for additional web data extraction. Requires `npm install -g firecrawl-cli && firecrawl login --api-key <key>`. No proxy required.
-- **Exa**: `python3 scripts/exa/exa_search.py "{keyword}"` — Neural search API with semantic understanding. Returns ranked results with highlights (key excerpts relevant to query), full text, and LLM summaries. Supports `--category` (company/people/news/research paper), `--include_domains`, `--start_date`/`--end_date`, and `--text` for full page content. API key auto-loaded from `scripts/exa/.env`. No proxy required.
-- **Volcengine**: `python3 scripts/volcengine/volcengine_search.py "{keyword}"` — 火山引擎联网搜索 API (bytedance). Returns Chinese-optimized search results with Title, URL, Snippet, Summary (500-char LLM-processed excerpt), and full Content in markdown. Supports `--freshness` (day/week/month/year), `--sites` site filtering, `--block_hosts` domain blocking. Free 500 calls/month. API key auto-loaded from `scripts/volcengine/.env`. No proxy required.
-- **Volcengine Plugin**: `python3 scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}"` — 火山引擎联网内容插件 (via 豆包 Responses API). Model-powered search: the model auto-decides what to search, splits queries into multiple keywords, and returns synthesized answers with URLs. Supports `--max_keyword` (1-50) and `--limit` (1-20). Requires `pip3 install openai`. API key auto-loaded from `scripts/volcengine_plugin/.env` as ARK_API_KEY. No proxy required.
+- **Exa**: `/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "{keyword}"` — Neural search API with semantic understanding. Returns ranked results with highlights (key excerpts relevant to query), full text, and LLM summaries. Supports `--category` (company/people/news/research paper), `--include_domains`, `--start_date`/`--end_date`, and `--text` for full page content. API key auto-loaded from `scripts/exa/.env`. No proxy required.
+- **Volcengine**: `/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "{keyword}"` — 火山引擎联网搜索 API (bytedance). Returns Chinese-optimized search results with Title, URL, Snippet, Summary (500-char LLM-processed excerpt), and full Content in markdown. Supports `--freshness` (day/week/month/year), `--sites` site filtering, `--block_hosts` domain blocking. Free 500 calls/month. API key auto-loaded from `scripts/volcengine/.env`. No proxy required.
+- **Volcengine Plugin**: `/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}"` — 火山引擎联网内容插件 (via 豆包 Responses API). Model-powered search: the model auto-decides what to search, splits queries into multiple keywords, and returns synthesized answers with URLs. Supports `--max_keyword` (1-50) and `--limit` (1-20). Requires `pip3 install openai`. API key auto-loaded from `scripts/volcengine_plugin/.env` as ARK_API_KEY. No proxy required.
 
 ### Domestic (4)
 - **360**: `https://www.so.com/s?q={keyword}`
@@ -62,22 +62,22 @@ The AnySearch CLI wraps the `https://api.anysearch.com/mcp` JSON-RPC endpoint. A
 
 ### search — Single query search
 ```bash
-python3 scripts/anysearch/anysearch_cli.py search "<query>" [--max_results N] [--freshness day|week|month|year]
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py search "<query>" [--max_results N] [--freshness day|week|month|year]
 ```
 
 ### batch_search — Execute 2-5 queries in parallel
 ```bash
-python3 scripts/anysearch/anysearch_cli.py batch_search --query "<query1>" --query "<query2>" --query "<query3>"
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py batch_search --query "<query1>" --query "<query2>" --query "<query3>"
 ```
 
 ### extract — Fetch full page content as Markdown
 ```bash
-python3 scripts/anysearch/anysearch_cli.py extract "<url>"
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py extract "<url>"
 ```
 
 ### list_domains — Discover vertical search sub-domains
 ```bash
-python3 scripts/anysearch/anysearch_cli.py list_domains --domain finance
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py list_domains --domain finance
 # Available domains: code, travel, home, ecommerce, gaming, film, music, finance, academic, legal, business, ip, health, geo, environment, energy
 ```
 
@@ -145,17 +145,17 @@ The Baidu CLI wraps the `https://qianfan.baidubce.com/v2/ai_search/web_search` e
 
 ### search — Single query search
 ```bash
-python3 scripts/baidu/baidu_search.py "<query>" [--max_results N] [--freshness week|month|semiyear|year]
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "<query>" [--max_results N] [--freshness week|month|semiyear|year]
 ```
 
 ### search — Site-specific
 ```bash
-python3 scripts/baidu/baidu_search.py "<query>" --site tieba.baidu.com --site baike.baidu.com --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "<query>" --site tieba.baidu.com --site baike.baidu.com --max_results 10
 ```
 
 ### search — Block unwanted sites
 ```bash
-python3 scripts/baidu/baidu_search.py "<query>" --block_sites zhihu.com --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "<query>" --block_sites zhihu.com --max_results 10
 ```
 
 ### Key options
@@ -252,22 +252,22 @@ Uses `exa-py` SDK (`pip3 install exa-py`). Returns markdown with highlights (key
 
 ### search — Web search with highlights
 ```bash
-python3 scripts/exa/exa_search.py "<query>" --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "<query>" --max_results 10
 ```
 
 ### search — News category with date filter
 ```bash
-python3 scripts/exa/exa_search.py "<query>" --category news --start_date 2026-01-01 --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "<query>" --category news --start_date 2026-01-01 --max_results 10
 ```
 
 ### search — Full text for deep research
 ```bash
-python3 scripts/exa/exa_search.py "<query>" --text --max_results 5
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "<query>" --text --max_results 5
 ```
 
 ### search — Domain-filtered
 ```bash
-python3 scripts/exa/exa_search.py "<query>" --include_domains reuters.com --include_domains bbc.com --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "<query>" --include_domains reuters.com --include_domains bbc.com --max_results 10
 ```
 
 ### Key options
@@ -288,17 +288,17 @@ python3 scripts/exa/exa_search.py "<query>" --include_domains reuters.com --incl
 
 ### search — Web search
 ```bash
-python3 scripts/volcengine/volcengine_search.py "<query>" --max_results 10 --freshness month
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "<query>" --max_results 10 --freshness month
 ```
 
 ### search — Site-filtered
 ```bash
-python3 scripts/volcengine/volcengine_search.py "<query>" --sites "sina.com.cn|qq.com" --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "<query>" --sites "sina.com.cn|qq.com" --max_results 10
 ```
 
 ### search — Block unwanted sites
 ```bash
-python3 scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.com" --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.com" --max_results 10
 ```
 
 ### Key options
@@ -322,7 +322,7 @@ python3 scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.c
 
 ### search — Model-powered web search
 ```bash
-python3 scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
 ```
 
 ### Key options
@@ -339,10 +339,10 @@ python3 scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_ke
 
 ```bash
 # Baidu - Chinese web search (official API)
-python3 scripts/baidu/baidu_search.py "Python教程" --max_results 5
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "Python教程" --max_results 5
 
 # Baidu - time-filtered news
-python3 scripts/baidu/baidu_search.py "人工智能最新进展" --freshness week --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/baidu/baidu_search.py "人工智能最新进展" --freshness week --max_results 10
 
 # TinyFish - web search (returns JSON)
 tinyfish search query "latest AI breakthroughs"
@@ -366,25 +366,25 @@ firecrawl scrape "https://example.com/article" --only-main-content
 firecrawl search "python async" --limit 3 --scrape --scrape-formats markdown
 
 # Exa - semantic search with highlights
-python3 scripts/exa/exa_search.py "latest AI breakthroughs" --max_results 5
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "latest AI breakthroughs" --max_results 5
 
 # Exa - news search with date filter
-python3 scripts/exa/exa_search.py "AI regulation" --category news --start_date 2026-01-01 --max_results 10
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/exa/exa_search.py "AI regulation" --category news --start_date 2026-01-01 --max_results 10
 
 # Volcengine - Chinese web search (火山引擎, standalone API)
-python3 scripts/volcengine/volcengine_search.py "人工智能最新进展" --max_results 5 --freshness week
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine/volcengine_search.py "人工智能最新进展" --max_results 5 --freshness week
 
 # Volcengine Plugin - model-powered search with auto keyword splitting (豆包)
-python3 scripts/volcengine_plugin/volcengine_plugin_search.py "人工智能最新进展" --max_keyword 3 --limit 5
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/volcengine_plugin/volcengine_plugin_search.py "人工智能最新进展" --max_keyword 3 --limit 5
 
 # AnySearch - general search (returns structured markdown)
-python3 scripts/anysearch/anysearch_cli.py search "python tutorial" --max_results 5
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py search "python tutorial" --max_results 5
 
 # AnySearch - batch parallel search
-python3 scripts/anysearch/anysearch_cli.py batch_search --query "AAPL stock" --query "GOOG earnings"
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py batch_search --query "AAPL stock" --query "GOOG earnings"
 
 # AnySearch - full page content extraction
-python3 scripts/anysearch/anysearch_cli.py extract "https://en.wikipedia.org/wiki/Python"
+/path/to/multi-search-engine/scripts/.venv/bin/python3 /path/to/multi-search-engine/scripts/anysearch/anysearch_cli.py extract "https://en.wikipedia.org/wiki/Python"
 
 # Tavily - English search with AI answer
 tvly search "latest breakthroughs in quantum computing" --json --depth advanced --include-answer basic --max-results 5
