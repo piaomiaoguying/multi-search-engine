@@ -15,7 +15,7 @@ Integration of 12 search engines for web crawling. 8 API-based engines + 4 domes
 Execute ALL EIGHT at the same time:
 ```
 python3 scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
-tvly search "{keyword}" --json --depth advanced --max-results 10 --topic news
+tvly search "{keyword}" --json --depth advanced --max-results 10 --topic news --country china
 python3 scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
 tinyfish search query "{keyword}"
 firecrawl search "{keyword}" --limit 10
@@ -137,7 +137,7 @@ tvly search "<query>" --json --include-domains reuters.com,bbc.com --max-results
 | News/time-sensitive | `--topic news --time-range week` |
 | Filter to trusted sources | `--include-domains ...` |
 
-**Note**: Tavily is optimized for English content. For Chinese queries, prefer AnySearch + Domestic engines.
+**Note**: Tavily can handle Chinese queries when `--country china` is set. Without this parameter results will be English-only. Always use `--country china` for Chinese queries.
 
 ## Baidu CLI Reference
 
