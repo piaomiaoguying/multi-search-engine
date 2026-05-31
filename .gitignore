@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+scripts/.venv/
+scripts/**/.env
+scripts/.skill_config
