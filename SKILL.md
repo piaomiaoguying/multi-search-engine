@@ -27,7 +27,7 @@ scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}"
 
 ### Round 2 — Domestic Web Engines (parallel)
 
-使用 Claude Code 内置 WebFetch 工具同时抓取 4 个引擎：
+使用 Claude Code 内置 WebFetch 工具同时抓取以下全部 4 个引擎，每个都必须执行，不允许跳过或合并：
 ```
 WebFetch("https://www.so.com/s?q={keyword}")           ← 360
 WebFetch("https://sogou.com/web?query={keyword}")       ← 搜狗
@@ -52,8 +52,6 @@ WebFetch("https://m.sm.cn/s?q={keyword}")               ← 神马
 - 模糊回答 → 追问确认
 
 ### Round 3 — Deep Research (user-triggered)
-
-> 本流程与 `/deep-research` skill 有部分重叠。如果用户已安装 deep-research skill，可直接推荐使用 /deep-research 获得更完整的体验（含对抗验证）。以下流程作为独立备选方案。
 
 #### Step 1: 整理 URL
 - 收集 Round 1 + Round 2 所有 URL
