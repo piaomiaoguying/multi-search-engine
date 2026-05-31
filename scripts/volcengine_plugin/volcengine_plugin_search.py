@@ -37,7 +37,7 @@ BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 
 def _call_api(query: str, max_keyword: int = 3, limit: int = 10,
               max_tool_calls: int = 2) -> str:
-    client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
+    client = OpenAI(base_url=BASE_URL, api_key=API_KEY, timeout=120)
 
     tools = [{
         "type": "web_search",
