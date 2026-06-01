@@ -9,8 +9,6 @@ multi-search-engine/
 ├── SKILL.md                          # skill 主文件（供 Claude Code 读取）
 ├── README.md                         # 本文档
 ├── .gitignore
-├── references/
-│   └── advanced-search.md            # 国内搜索引擎参考
 └── scripts/
     ├── setup.sh                      # 初始化脚本
     ├── run.sh                        # 运行入口（SKILL.md 通过此脚本调用 Python）
@@ -116,14 +114,14 @@ firecrawl login --api-key <your_key>
 
 | 引擎 | 类型 | 需要 Key | 免费额度 | 特长 |
 |------|------|---------|---------|------|
-| AnySearch | API | 否（匿名可用） | 有 | 通用搜索 + 40+ 垂直领域 |
-| Tavily | API | 是 | 有 | 英文搜索质量高，LLM 优化 |
+| AnySearch | API | 否（匿名可用） | 1,000 次/天 | 通用搜索 + 40+ 垂直领域 |
+| Tavily | API | 是 | 1,000 次/月 | LLM 优化 |
 | Baidu | API | 是 | 1500 次/月 | 中文搜索，百度生态 |
-| TinyFish | CLI | 是 | 有 | 全球搜索，支持地理定位 |
-| Firecrawl | CLI | 是 | 有 | 清洁 Markdown 输出 |
-| Exa | API | 是 | 按量计费 | 语义搜索，支持 highlights |
+| TinyFish | CLI | 是 | 30 次/分钟 | 全球搜索，支持地理定位 |
+| Firecrawl | CLI | 是 | 1,000 credits/月 | 清洁 Markdown 输出 |
+| Exa | API | 是 | 1,000 次/月 | 语义搜索，支持 highlights |
 | Volcengine | API | 是 | 500 次/月 | 中文优化，含摘要 |
-| Volcengine Plugin | API | 是 | 按量计费 | 模型驱动，自动拆分关键词 |
+| Volcengine Plugin | API | 是 | 2 万次/月 | 模型驱动，自动拆分关键词 |
 | 360 | 网页 | 否 | 无限 | 网页抓取 |
 | Sogou | 网页 | 否 | 无限 | 知乎 + 微信内容索引 |
 | 微信 | 网页 | 否 | 无限 | 微信公众号文章 |
