@@ -4,3 +4,4 @@ __pycache__/
 scripts/.venv/
 scripts/**/.env
 scripts/.skill_config
+.trae
