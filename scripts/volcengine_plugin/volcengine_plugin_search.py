@@ -37,7 +37,7 @@ BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 
 def _call_api(query: str, max_keyword: int = 3, limit: int = 10,
               max_tool_calls: int = 2) -> str:
-    client = OpenAI(base_url=BASE_URL, api_key=API_KEY, timeout=120)
+    """Call 豆包 Responses API with streaming; fall back to non-streaming on timeout/error."""
 
     tools = [{
         "type": "web_search",
@@ -45,47 +45,76 @@ def _call_api(query: str, max_keyword: int = 3, limit: int = 10,
         "limit": limit,
     }]
 
-    search_queries = []
-    search_results = []
-    model_answer = ""
+    last_error = None
 
-    try:
-        response = client.responses.create(
-            model="doubao-seed-1-6-250615",
-            input=[{"role": "user", "content": query}],
-            tools=tools,
-            max_tool_calls=max_tool_calls,
-            stream=True,
-        )
+    for attempt, use_stream in enumerate((True, False), 1):
+        client = OpenAI(base_url=BASE_URL, api_key=API_KEY, timeout=90)
 
-        for event in response:
-            ev_type = getattr(event, "type", "")
+        search_queries = []
+        search_results = []
+        model_answer = ""
 
-            # Capture search queries
-            if (ev_type == "response.output_item.done"
-                    and hasattr(event, "item")
-                    and hasattr(event.item, "action")):
-                action = event.item.action
-                if hasattr(action, "query"):
-                    search_queries.append(action.query)
-                if hasattr(action, "results"):
-                    for r in action.results:
-                        search_results.append({
-                            "title": getattr(r, "title", ""),
-                            "url": getattr(r, "url", ""),
-                            "snippet": getattr(r, "snippet", getattr(r, "content", ""))[:300],
-                            "source": getattr(r, "source", ""),
-                        })
+        try:
+            kwargs = {
+                "model": "doubao-seed-1-6-250615",
+                "input": [{"role": "user", "content": query}],
+                "tools": tools,
+                "max_tool_calls": max_tool_calls,
+            }
+            if use_stream:  # Volcengine rejects explicit `stream=False`
+                kwargs["stream"] = True
+            response = client.responses.create(**kwargs)
 
-            # Capture model answer
-            if ev_type == "response.output_text.delta":
-                model_answer += getattr(event, "delta", "")
+            if use_stream:
+                for event in response:
+                    ev_type = getattr(event, "type", "")
 
-    except Exception as e:
-        print(f"API Error: {e}", file=sys.stderr)
-        sys.exit(1)
+                    if (ev_type == "response.output_item.done"
+                            and hasattr(event, "item")
+                            and hasattr(event.item, "action")):
+                        action = event.item.action
+                        if hasattr(action, "query"):
+                            search_queries.append(action.query)
+                        if hasattr(action, "results"):
+                            for r in action.results:
+                                search_results.append({
+                                    "title": getattr(r, "title", ""),
+                                    "url": getattr(r, "url", ""),
+                                    "snippet": getattr(r, "snippet", getattr(r, "content", ""))[:300],
+                                    "source": getattr(r, "source", ""),
+                                })
 
-    return _format_output(query, search_queries, search_results, model_answer)
+                    if ev_type == "response.output_text.delta":
+                        model_answer += getattr(event, "delta", "")
+            else:
+                # Non-streaming fallback: parse output_items directly
+                for item in getattr(response, "output", []):
+                    if hasattr(item, "action"):
+                        action = item.action
+                        if hasattr(action, "query"):
+                            search_queries.append(action.query)
+                        if hasattr(action, "results"):
+                            for r in action.results:
+                                search_results.append({
+                                    "title": getattr(r, "title", ""),
+                                    "url": getattr(r, "url", ""),
+                                    "snippet": getattr(r, "snippet", getattr(r, "content", ""))[:300],
+                                    "source": getattr(r, "source", ""),
+                                })
+                    if hasattr(item, "content"):
+                        for block in getattr(item.content, "output_texts", []):
+                            model_answer += getattr(block, "text", "")
+
+            return _format_output(query, search_queries, search_results, model_answer)
+
+        except Exception as e:
+            last_error = e
+            if attempt == 1 and use_stream:
+                print(f"Volcengine Plugin: stream failed ({e}), retrying in non-streaming mode...", file=sys.stderr)
+            continue
+
+    print(f"Volcengine Plugin API Error: {last_error}", file=sys.stderr)
+    return f"## Volcengine Web Search Plugin Results\n\n*API Error after retries: {last_error}*\n"
 
 
 def _format_output(query: str, queries: list, results: list, answer: str) -> str:
