@@ -9,20 +9,26 @@ description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever 
 
 ## Workflow
 
+> **路径说明**: 所有 Shell 命令均使用 `$SKILL_DIR` 变量定位 skill 安装目录，**执行前必须先设置此变量**：
+> ```bash
+> SKILL_DIR="$HOME/.cc-switch/skills/multi-search-engine"
+> ```
+> 如果自定义了安装路径，请将上述命令中的路径替换为实际安装位置。设置后，后续所有命令均可直接复制执行，无需额外 `cd`。
+
 **CRITICAL**: 每次搜索必须完成 Round 1 和 Round 2，所有引擎并行执行，结果汇总后再展示给用户。完成汇总后，询问用户是否需要 Round 3 深度调研。
 
 ### Round 1 — API Engines (parallel, no proxy)
 
 所有 API 引擎均无需代理。执行以下全部 8 个命令：
 ```
-scripts/run.sh scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py search "{keyword}" --max_results 10 --freshness month
 tvly search "{keyword}" --json --depth advanced --max-results 10 --country china
-scripts/run.sh scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/baidu/baidu_search.py "{keyword}" --max_results 10 --freshness month
 tinyfish search query "{keyword}"
 firecrawl search "{keyword}" --limit 10
-scripts/run.sh scripts/exa/exa_search.py "{keyword}" --max_results 10
-scripts/run.sh scripts/volcengine/volcengine_search.py "{keyword}" --max_results 10 --freshness month
-scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/exa/exa_search.py "{keyword}" --max_results 10
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "{keyword}" --max_results 10 --freshness month
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
 ```
 
 ### Round 2 — Domestic Web Engines (parallel)
@@ -65,7 +71,7 @@ WebFetch("https://m.sm.cn/s?q={keyword}")               ← 神马
 
 ```bash
 # 首选 — AnySearch extract（Markdown 输出最干净）
-scripts/run.sh scripts/anysearch/anysearch_cli.py extract "<url>"
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py extract "<url>"
 
 # 备选 — Firecrawl scrape（AnySearch 失败时）
 firecrawl scrape "<url>" --only-main-content
@@ -92,16 +98,16 @@ tinyfish fetch content get --format markdown "<url>"
 
 ```bash
 # 单次搜索
-scripts/run.sh scripts/anysearch/anysearch_cli.py search "<query>" [--max_results N] [--freshness day|week|month|year]
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py search "<query>" [--max_results N] [--freshness day|week|month|year]
 
 # 批量并行搜索（2-5 个 query）
-scripts/run.sh scripts/anysearch/anysearch_cli.py batch_search --query "<query1>" --query "<query2>"
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py batch_search --query "<query1>" --query "<query2>"
 
 # 提取网页全文
-scripts/run.sh scripts/anysearch/anysearch_cli.py extract "<url>"
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py extract "<url>"
 
 # 查看垂直搜索子域名
-scripts/run.sh scripts/anysearch/anysearch_cli.py list_domains --domain finance
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/anysearch/anysearch_cli.py list_domains --domain finance
 # 可用域名: code, travel, home, ecommerce, gaming, film, music, finance, academic, legal, business, ip, health, geo, environment, energy
 ```
 
@@ -132,13 +138,13 @@ tvly search "<query>" --json --depth advanced --max-results 10 --country china
 百度官方搜索 API，中文查询最佳选择。1500 次/月免费。API key 自动从 `scripts/baidu/.env` 加载。
 
 ```bash
-scripts/run.sh scripts/baidu/baidu_search.py "<query>" [--max_results N] [--freshness week|month|semiyear|year]
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/baidu/baidu_search.py "<query>" [--max_results N] [--freshness week|month|semiyear|year]
 
 # 限定站点
-scripts/run.sh scripts/baidu/baidu_search.py "<query>" --site tieba.baidu.com --site baike.baidu.com
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/baidu/baidu_search.py "<query>" --site tieba.baidu.com --site baike.baidu.com
 
 # 排除站点
-scripts/run.sh scripts/baidu/baidu_search.py "<query>" --block_sites zhihu.com
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/baidu/baidu_search.py "<query>" --block_sites zhihu.com
 ```
 
 | Option | Values | Description |
@@ -206,16 +212,16 @@ firecrawl crawl "<url>" --limit 50 --max-depth 2 --wait
 
 ```bash
 # 基础语义搜索（返回高亮摘要）
-scripts/run.sh scripts/exa/exa_search.py "<query>" --max_results 10
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/exa/exa_search.py "<query>" --max_results 10
 
 # 新闻分类 + 日期过滤
-scripts/run.sh scripts/exa/exa_search.py "<query>" --category news --start_date 2026-01-01
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/exa/exa_search.py "<query>" --category news --start_date 2026-01-01
 
 # 全文提取
-scripts/run.sh scripts/exa/exa_search.py "<query>" --text --max_results 5
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/exa/exa_search.py "<query>" --text --max_results 5
 
 # 限定域名
-scripts/run.sh scripts/exa/exa_search.py "<query>" --include_domains reuters.com --include_domains bbc.com
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/exa/exa_search.py "<query>" --include_domains reuters.com --include_domains bbc.com
 ```
 
 | Option | Values | Description |
@@ -233,13 +239,13 @@ scripts/run.sh scripts/exa/exa_search.py "<query>" --include_domains reuters.com
 火山引擎联网搜索 API（`open.feedcoopapi.com`），中文优化。返回 Title、URL、Snippet、Summary（500 字 LLM 处理摘要）、Content（Markdown 全文）。500 次/月免费。API key 自动从 `scripts/volcengine/.env` 加载。
 
 ```bash
-scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --max_results 10 --freshness month
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --max_results 10 --freshness month
 
 # 限定站点
-scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --sites "sina.com.cn|qq.com" --max_results 10
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --sites "sina.com.cn|qq.com" --max_results 10
 
 # 排除站点
-scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.com" --max_results 10
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --block_hosts "zhihu.com" --max_results 10
 ```
 
 | Option | Values | Description |
@@ -258,7 +264,7 @@ scripts/run.sh scripts/volcengine/volcengine_search.py "<query>" --block_hosts "
 豆包 Responses API（`ark.cn-beijing.volces.com`），模型驱动搜索：自动拆分关键词、决定搜索策略、综合回答并附引用。延迟较高（~5-15s）但结果更全面。API key 自动从 `scripts/volcengine_plugin/.env` 加载（变量名 `ARK_API_KEY`）。
 
 ```bash
-scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
 ```
 
 | Option | Values | Description |
