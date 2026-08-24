@@ -33,14 +33,34 @@ cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_
 
 ### Round 2 — Domestic Web Engines (parallel)
 
-使用 Claude Code 内置 WebFetch 工具同时抓取以下全部 4 个引擎，每个都必须执行，不允许跳过或合并：
+先使用 Claude Code 内置 `WebFetch` 工具同时抓取以下全部 4 个引擎；每个都必须执行，不允许跳过或合并：
 ```
-WebFetch("https://www.so.com/s?q={keyword}")           ← 360
-WebFetch("https://sogou.com/web?query={keyword}")       ← 搜狗
+WebFetch("https://www.so.com/s?q={keyword}")                    ← 360
+WebFetch("https://sogou.com/web?query={keyword}")               ← 搜狗
 WebFetch("https://wx.sogou.com/weixin?type=2&query={keyword}")  ← 微信
-WebFetch("https://m.sm.cn/s?q={keyword}")               ← 神马
+WebFetch("https://m.sm.cn/s?q={keyword}")                       ← 神马
 ```
-> 注：WebFetch 是 Claude Code 内置工具，非 shell 命令。其他 AI 编程助手（Cursor、Windsurf 等）可用 `curl -s "<url>"` 替代。
+
+#### WebFetch 降级策略
+
+对每个引擎独立判断结果。若 `WebFetch` 返回实际且相关的搜索结果，则直接采用；出现以下任一情况时，使用 `cloak-fetch` 重试**同一搜索 URL**：
+
+- HTTP `403` / `429`
+- 空结果、内容过短或与搜索结果无关
+- 仅返回 JavaScript 挑战、验证码、`Access denied`、`Blocked` 等拦截页
+- 出现 Cloudflare、DataDome、Akamai、Imperva 等 WAF / Bot Protection 标志
+- TLS / HTTP2 等握手错误，或页面无法加载
+
+```bash
+# cloak-fetch 会启动具备浏览器指纹与 JavaScript 渲染能力的无头浏览器
+<cloak-fetch-skill-dir>/cloak_fetch.sh "<same-search-url>" --links
+```
+
+- `cloak-fetch` 成功返回实际结果 → 采用其结果。
+- `cloak-fetch` 仍失败 → 标记该引擎失败，继续汇总其他引擎结果。
+- 不要因单个引擎失败而阻断其他引擎或整个搜索流程。
+
+> 注：`WebFetch` 是 Claude Code 内置工具，非 shell 命令。其他 AI 编程助手（Cursor、Windsurf 等）可使用其等价网页抓取能力；遇到反爬或 JavaScript 渲染问题时，应优先使用 `cloak-fetch`，不要直接用 `curl` 降级。
 
 ### After All Rounds
 - 返回 403/429 → 先访问首页获取新 cookie，重试一次
@@ -59,15 +79,16 @@ WebFetch("https://m.sm.cn/s?q={keyword}")               ← 神马
 
 ### Round 3 — Deep Research (user-triggered)
 
-#### Step 1: 整理 URL
-- 收集 Round 1 + Round 2 所有 URL
-- 按 domain+path 去重（保留 snippet 最丰富的版本）
-- 按**被引用次数**排序（被越多引擎返回 = 越权威）
-- 取 **top 10**，不足 10 则全部保留
+#### Step 1: 整理与规范化 URL
+- 收集 Round 1 + Round 2 所有 URL。
+- 对搜狗网页、微信搜狗等返回的 `/link?...`、签名跳转 URL，**先解析并验证最终落地 URL**：使用 `cloak-fetch` 打开跳转 URL 并加 `--links`，记录最终页面 URL、标题、来源与正文是否和搜索结果匹配。
+- 解析失败、最终页面为空、被拦截或标题/来源明显不匹配的跳转结果，标记为失败，不进入全文提取队列。
+- 使用已验证的最终落地 URL 按 domain+path 去重（保留 snippet 最丰富的版本）。
+- 按**被引用次数**排序（被越多引擎返回 = 越权威），取 **top 10**，不足 10 则全部保留。
 
 #### Step 2: 提取全文
 
-并行执行所有 URL 的提取，按以下优先级选择工具：
+并行执行所有已验证 URL 的提取，按以下优先级选择工具：
 
 ```bash
 # 首选 — AnySearch extract（Markdown 输出最干净）
@@ -79,6 +100,9 @@ firecrawl scrape "<url>" --only-main-content
 # 备选 — TinyFish fetch（上述都失败时）
 tinyfish fetch content get --format markdown "<url>"
 ```
+
+- 若三个提取工具均失败，或正文为空、过短、为 WAF / JavaScript 验证页，则使用 `cloak-fetch` 提取原文作为最终降级路径。
+- 记录实际使用的提取工具及最终 URL，供报告中的来源状态说明。
 
 #### Step 3: 综合报告
 
