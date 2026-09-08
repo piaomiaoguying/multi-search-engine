@@ -285,7 +285,11 @@ cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "<qu
 
 ### Volcengine Plugin
 
-豆包 Responses API（`ark.cn-beijing.volces.com`），模型驱动搜索：自动拆分关键词、决定搜索策略、综合回答并附引用。延迟较高（~5-15s）但结果更全面。API key 自动从 `scripts/volcengine_plugin/.env` 加载（变量名 `ARK_API_KEY`）。
+豆包 Responses API（`ark.cn-beijing.volces.com`），模型驱动搜索：通过 `web_search` 工具检索、综合回答并附引用。API key 自动从 `scripts/volcengine_plugin/.env` 加载（变量名 `ARK_API_KEY`），也可通过 `--api_key` 指定。
+
+默认优先使用 `doubao-seed-2-0-mini-260428`，内置 16 个候选模型，按低成本通用模型优先、专用模型及高成本模型靠后的顺序尝试。模型额度限制、服务暂停、工具不兼容、请求超时或无可引用搜索结果时自动切换；401 认证失败立即终止。全部候选失败时返回非零退出码，成功输出包含实际使用的模型。
+
+候选模型的开通状态、剩余额度和工具兼容性取决于账户；脚本不查询实时额度，也不保证所有候选均支持联网搜索。每次运行从候选列表第一项开始，不持久化失败状态。切换模型可能增加费用和总耗时，调用方应为多次请求预留时间。
 
 ```bash
 cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --max_keyword 3 --limit 10 --max_tool_calls 2
@@ -295,7 +299,17 @@ cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_
 |--------|--------|-------------|
 | `--max_keyword` | 1–50 (default 3) | 每轮最大搜索关键词数 |
 | `--limit` | 1–20 (default 10) | 每次搜索最大结果数 |
-| `--max_tool_calls` | 1–10 (default 2) | 最大搜索轮次 |
+| `--max_tool_calls` | 1–10 (default 2) | 单个模型请求的最大工具调用次数 |
+| `--models` | 逗号分隔的模型 ID | 覆盖候选模型及尝试顺序 |
+| `--timeout` | 正数，默认 45 | 单次请求超时秒数，不是整个降级链的总时限 |
+| `--api_key` | API key | 覆盖 `ARK_API_KEY` |
+
+模型列表配置优先级：`--models` > 环境变量或 `.env` 中的 `ARK_SEARCH_MODELS` > 脚本内置 `DEFAULT_MODELS`。
+
+```bash
+# 限定候选模型及顺序
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --models doubao-seed-2-0-mini-260428,doubao-seed-1-8-251228 --timeout 30
+```
 
 ## Advanced Operators
 
