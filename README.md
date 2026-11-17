@@ -1,6 +1,6 @@
 # Multi Search Engine
 
-集成 12 个搜索引擎的 Claude Code skill。8 个 API 引擎 + 4 个国内网页引擎（360、搜狗、微信、神马）。
+集成 17 个搜索引擎的 Claude Code skill。8 个 API 引擎 + 9 个网页引擎（360、搜狗、微信、神马、必应中国、必应国际入口、DuckDuckGo、Google、Google 香港）。
 
 ## 目录结构
 
@@ -9,8 +9,6 @@ multi-search-engine/
 ├── SKILL.md                          # skill 主文件（供 Claude Code 读取）
 ├── README.md                         # 本文档
 ├── .gitignore
-├── references/
-│   └── advanced-search.md            # 国内搜索引擎参考
 └── scripts/
     ├── setup.sh                      # 初始化脚本
     ├── run.sh                        # 运行入口（SKILL.md 通过此脚本调用 Python）
@@ -29,9 +27,11 @@ multi-search-engine/
     ├── volcengine/
     │   ├── volcengine_search.py
     │   └── .env.example
-    └── volcengine_plugin/
-        ├── volcengine_plugin_search.py
-        └── .env.example
+    ├── volcengine_plugin/
+    │   ├── volcengine_plugin_search.py
+    │   └── .env.example
+    └── web/
+        └── web_search.py             # Bing 中国/国际、DuckDuckGo、Google 入口
 ```
 
 ## 安装
@@ -104,6 +104,23 @@ firecrawl login --api-key <your_key>
 
 未安装的 CLI 会报错跳过，不影响其他引擎正常工作。
 
+### 5. 配置代理（可选，国际网页引擎需要）
+
+DuckDuckGo、Google、Google 香港需要可访问国际互联网。脚本默认读取 `https_proxy` / `http_proxy` 环境变量，也可在执行时传 `--proxy`：
+
+```bash
+export https_proxy=http://127.0.0.1:7890
+export http_proxy=http://127.0.0.1:7890
+```
+
+或：
+
+```bash
+./scripts/run.sh scripts/web/web_search.py "<query>" -e duckduckgo --proxy http://127.0.0.1:7890
+```
+
+必应中国、必应国际入口、360、搜狗、微信、神马均可在国内直连，不需要代理。
+
 ## 使用
 
 在 Claude Code 中直接输入搜索相关的需求即可，skill 会自动触发。例如：
@@ -124,7 +141,12 @@ firecrawl login --api-key <your_key>
 | Exa | API | 是 | 按量计费 | 语义搜索，支持 highlights |
 | Volcengine | API | 是 | 500 次/月 | 中文优化，含摘要 |
 | Volcengine Plugin | API | 是 | 按量计费 | 模型驱动，自动拆分关键词 |
-| 360 | 网页 | 否 | 无限 | 网页抓取 |
-| Sogou | 网页 | 否 | 无限 | 知乎 + 微信内容索引 |
-| 微信 | 网页 | 否 | 无限 | 微信公众号文章 |
-| 神马 | 网页 | 否 | 无限 | 移动端内容 |
+| 360 | 网页 | 否 | 无 Key（受站点限流） | 网页抓取 |
+| Sogou | 网页 | 否 | 无 Key（受站点限流） | 知乎 + 微信内容索引 |
+| 微信 | 网页 | 否 | 无 Key（受站点限流） | 微信公众号文章 |
+| 神马 | 网页 | 否 | 无 Key（受站点限流） | 移动端内容 |
+| Bing 中国 | 网页 | 否 | 无 Key（受站点限流） | 大陆直连，中文/综合 |
+| Bing 国际入口 | 网页 | 否 | 无 Key（受站点限流） | 大陆直出英文/国际结果 |
+| DuckDuckGo | 网页 | 否 | 无 Key（受站点限流） | 隐私检索，需国际网络/代理 |
+| Google | 网页 | 否 | 无 Key（受站点限流） | 需 JS，走 cloak-fetch |
+| Google 香港 | 网页 | 否 | 无 Key（受站点限流） | 需 JS，走 cloak-fetch |

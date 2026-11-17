@@ -1,11 +1,19 @@
 ---
 name: "multi-search-engine"
-description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever the user wants to search the internet, find information, look up facts, get latest news, research a topic, or says any of: 搜索, 查一下, 帮我搜, 帮我查, 搜一下, 查查, 查找, 上网搜, search for, look up, find info about, what's the latest on. This is the PRIMARY search tool — use it INSTEAD of calling WebFetch/Bash curl directly. Covers 12 engines (8 API: AnySearch + Tavily + Baidu + TinyFish + Firecrawl + Exa + Volcengine + VolcenginePlugin; 4 domestic web). AnySearch supports anonymous access; other API engines require their own keys (see Prerequisites)."
+description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever the user wants to search the internet, find information, look up facts, get latest news, research a topic, or says any of: 搜索, 查一下, 帮我搜, 帮我查, 搜一下, 查查, 查找, 上网搜, search for, look up, find info about, what's the latest on. This is the PRIMARY search tool — use it INSTEAD of calling WebFetch/Bash curl directly. Covers 17 engines (8 API: AnySearch + Tavily + Baidu + TinyFish + Firecrawl + Exa + Volcengine + VolcenginePlugin; 9 web: 360 + Sogou + Weixin + Shenma + Bing CN + Bing International + DuckDuckGo + Google + Google HK). AnySearch supports anonymous access; other API engines require their own keys (see Prerequisites)."
 ---
 
 # Multi Search Engine
 
-集成 12 个搜索引擎：8 个 API 引擎 + 4 个国内网页引擎（360、搜狗、微信、神马）。
+集成 17 个搜索引擎：8 个 API 引擎 + 9 个网页引擎（360、搜狗、微信、神马、必应中国、必应国际入口、DuckDuckGo、Google、Google 香港）。
+
+## Prerequisites
+
+- Python 3.7+ 与 `scripts/run.sh` 使用的虚拟环境（运行 `bash scripts/setup.sh` 初始化，默认 `~/.venvs/multi-search-engine`）。
+- API 引擎：AnySearch 支持匿名；Baidu、Exa、Volcengine、VolcenginePlugin 需要在对应 `scripts/*/.env` 配置 Key；Tavily、TinyFish、Firecrawl 需要安装并登录各自的 CLI。
+- 网页引擎：`scripts/web/web_search.py` 仅使用标准库，无需额外 pip 安装。
+- 网络：360、搜狗、微信、神马、必应中国/国际入口可在国内直连；DuckDuckGo、Google、Google 香港需要可访问国际互联网，用 `--proxy` 或 `https_proxy` 环境变量提供代理。
+- Google / Google 香港需要 `cloak-fetch` skill 完成 JavaScript 渲染；`cloak-fetch` 的路径按本机安装位置替换。
 
 ## Workflow
 
@@ -15,7 +23,7 @@ description: "Web search / 网页搜索 / 网络搜索. Use this skill whenever 
 > ```
 > 如果自定义了安装路径，请将上述命令中的路径替换为实际安装位置。设置后，后续所有命令均可直接复制执行，无需额外 `cd`。
 
-**CRITICAL**: 每次搜索必须完成 Round 1 和 Round 2，所有引擎并行执行，结果汇总后再展示给用户。完成汇总后，询问用户是否需要 Round 3 深度调研。
+**CRITICAL**: 每次搜索必须完成 Round 1 和 Round 2A，所有引擎并行执行，结果汇总后再展示给用户。Round 2B 在查询需要国际来源且代理可用时执行。完成汇总后，询问用户是否需要 Round 3 深度调研。
 
 ### Round 1 — API Engines (parallel, no proxy)
 
@@ -31,15 +39,39 @@ cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine/volcengine_search.py "{ke
 cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "{keyword}" --max_keyword 3 --limit 10 --max_tool_calls 2
 ```
 
-### Round 2 — Domestic Web Engines (parallel)
+### Round 2 — Web Engines
 
-先使用 Claude Code 内置 `WebFetch` 工具同时抓取以下全部 4 个引擎；每个都必须执行，不允许跳过或合并：
+#### Round 2A — 国内网页 + Bing（必跑，并行）
+
+先使用 Claude Code 内置 `WebFetch` 工具同时抓取以下 4 个国内引擎；每个都必须执行，不允许跳过或合并：
 ```
 WebFetch("https://www.so.com/s?q={keyword}")                    ← 360
 WebFetch("https://sogou.com/web?query={keyword}")               ← 搜狗
 WebFetch("https://wx.sogou.com/weixin?type=2&query={keyword}")  ← 微信
 WebFetch("https://m.sm.cn/s?q={keyword}")                       ← 神马
 ```
+
+同时运行 Bing 双入口脚本（大陆直连，不需要代理）：
+```bash
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py "{keyword}" -e bing-cn,bing-int --json
+```
+
+- `bing-cn`（`ensearch=0`）返回中文/综合结果；
+- `bing-int`（`ensearch=1`）返回英文/国际结果；
+- 两个入口的结果会按规范化 URL 去重，同一结果标记双来源并排前。
+
+#### Round 2B — 国际网页（按需，需代理）
+
+当查询以英文为主、需要国际来源，或 Round 1/2A 结果不足时执行；代理可用时并行跑：
+
+```bash
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py "{keyword}" -e duckduckgo --proxy http://127.0.0.1:7890 --json
+<cloak-fetch-skill-dir>/cloak_fetch.sh "https://www.google.com.hk/search?q={keyword}" --links --proxy http://127.0.0.1:7890
+```
+
+- DuckDuckGo 使用 lite 端点（无 JS、结构稳定），脚本已内置网络错误重试。
+- Google / Google 香港结果页需要 JavaScript，必须走 `cloak-fetch`；`google.com` 在大陆网络常重定向到 `google.com.hk`，优先使用香港入口。
+- 代理地址按本机配置替换，也可通过 `https_proxy` 环境变量提供。
 
 #### WebFetch 降级策略
 
@@ -64,6 +96,7 @@ WebFetch("https://m.sm.cn/s?q={keyword}")                       ← 神马
 
 ### After All Rounds
 - 返回 403/429 → 先访问首页获取新 cookie，重试一次
+- 网络错误（超时、`SSL: UNEXPECTED_EOF_WHILE_READING`、连接重置）→ 重试 2 次（间隔递增）；仍失败再标记该引擎失败
 - 返回空结果或不相关结果 → 标记失败，不重试
 - **结果汇总**：等待全部引擎完成，将所有成功结果合并为一份结构化搜索报告
 
@@ -310,6 +343,42 @@ cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_
 # 限定候选模型及顺序
 cd "$SKILL_DIR" && ./scripts/run.sh scripts/volcengine_plugin/volcengine_plugin_search.py "<query>" --models doubao-seed-2-0-mini-260428,doubao-seed-1-8-251228 --timeout 30
 ```
+
+### Web Engines（Bing / DuckDuckGo / Google）
+
+零第三方依赖脚本，统一处理 5 个网页引擎。Bing 中国/国际与 DuckDuckGo 由脚本抓取；Google / Google 香港只输出搜索链接和 Agent 抓取提示，实际抓取交给 `cloak-fetch`。
+
+```bash
+# 查看支持的引擎
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py --list-engines
+
+# Bing 中国 + 国际入口（大陆直连，不需要代理）
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py "<query>" -e bing-cn,bing-int --json
+
+# DuckDuckGo（需国际网络/代理）
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py "<query>" -e duckduckgo \
+  --proxy http://127.0.0.1:7890 --json
+
+# Google / Google 香港：脚本只返回链接与提示，用 cloak-fetch 完成抓取
+cd "$SKILL_DIR" && ./scripts/run.sh scripts/web/web_search.py "<query>" -e google-hk --json
+<cloak-fetch-skill-dir>/cloak_fetch.sh "https://www.google.com.hk/search?q=<query>" --links --proxy http://127.0.0.1:7890
+```
+
+| Option | Values | Description |
+|--------|--------|-------------|
+| `-e, --engines` | `bing-cn`, `bing-int`, `duckduckgo`, `google`, `google-hk` | 逗号分隔；默认 `bing-cn,bing-int,duckduckgo` |
+| `--limit` | 1–50 (default 10) | 每个引擎最多提取条数 |
+| `--timeout` | 正数 (default 12) | 单请求超时秒数 |
+| `--retries` | 非负整数 (default 2) | 网络错误重试次数 |
+| `--delay` | 非负数 (default 1.0) | 引擎间隔秒数 |
+| `--time` | `h`, `d`, `w`, `m`, `y` | 时间范围（DuckDuckGo 生效） |
+| `--proxy` / `--no-proxy` | URL / flag | 显式设置代理 / 强制直连；默认跟随环境变量 |
+| `--json` | flag | 输出 JSON（含 `engines_ok`、`engines_failed`、`results`、`search_links`） |
+| `--list-engines` | flag | 列出引擎后退出 |
+
+> Google / Google 香港仅输出搜索链接与 Agent 抓取提示；只选这两个引擎时脚本退出码为 1，属预期行为，按提示用 `cloak-fetch` 抓取。
+
+**URL 规范化**：Bing 结果常为 `bing.com/ck/a?...&u=a1<base64url>`，DuckDuckGo 为 `duckduckgo.com/l/?uddg=...`。脚本先做 HTML 反转义再解码中转参数，并按规范化 URL 跨引擎去重；手工处理时必须保持同样顺序，否则 `&amp;` 会导致解码失败、同一结果重复。
 
 ## Advanced Operators
 
